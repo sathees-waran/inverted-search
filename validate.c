@@ -23,11 +23,19 @@ int validate_files(int argc, char *argv[], flist **head)
     if (argc < 2)
     {
         printf("Error: No input files provided\n");
+        printf("Usage: ./a.out f1.txt f2.txt...\n");
         return FAILURE;
     }
 
     for (i = 1; i < argc; i++)
     {
+        /*Checking whether .txt file is passed or not and skip those files*/
+        char *ext = strrchr(argv[i], '.');
+        if (ext == NULL || strcmp(ext, ".txt") != 0)
+        {
+            printf("Not a .txt file: %s\n", argv[i]);
+            continue;
+        }
         /* check duplicate */
         temp = *head;
         while (temp)
@@ -82,3 +90,4 @@ int validate_files(int argc, char *argv[], flist **head)
     }
 
     return (*head != NULL) ? SUCCESS : FAILURE;
+}

@@ -4,6 +4,16 @@
 #include <ctype.h>
 #include "main.h"
 
+static int file_already_indexed(hash_t arr[], char *filename)
+{
+    for (int i = 0; i < TOTAL_BUCKETS; i++)
+        for (main_node *m = arr[i].link; m; m = m->mlink)
+            for (sub_node *s = m->sublink; s; s = s->slink)
+                if (strcmp(s->filename, filename) == 0)
+                    return 1;
+    return 0;
+}
+
 int update_database(hash_t arr[], char *filename)
 {
     FILE *fp;
@@ -18,7 +28,14 @@ int update_database(hash_t arr[], char *filename)
         return FAILURE;
     }
 
-    while (fscanf(fp, "%s", word) != EOF)
+    if (file_already_indexed(arr, filename))
+    {
+        printf("File %s is already in the database.\n", filename);
+        fclose(fp);
+        return FAILURE;
+    }
+
+    while (fscanf(fp, "%49s", word) != EOF)
     {
        
         index = tolower(word[0]) % 97;

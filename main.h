@@ -68,4 +68,6 @@ int save_database(hash_t arr[], char *filename);
 
 int validate_files(int argc, char *argv[], flist **head);
 
+void free_database(hash_t arr[]);
+
 #endif

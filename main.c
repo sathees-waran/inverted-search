@@ -16,6 +16,7 @@ int main(int argc, char *argv[])
     flist *valid_files = NULL;
 
     int choice;
+    int created = 0;
     char word[SIZE];
     char filename[SIZE];
 
@@ -38,18 +39,29 @@ int main(int argc, char *argv[])
         printf("---------------------------------------------------------------------------------------------------------------------------\n");
 
         printf("Enter your choice: ");
-        scanf("%d", &choice);
+        if (scanf("%d", &choice) != 1)
+        {
+            while (getchar() != '\n');
+            choice = 0;
+        }
 
         switch (choice)
         {
             case 1:
                 printf("\nCreate database selected.\n\n");
-
-                if (create_database(arr, valid_files) == SUCCESS)
+                if (created)
+                {
+                    printf("Database already created.\n");
+                }
+                else if (create_database(arr, valid_files) == SUCCESS)
+                {
                     printf("Database created successfully.\n");
+                    created = 1;
+                }
                 else
+                {
                     printf("Database creation failed.\n");
-
+                }
                 break;
 
             case 2:
@@ -63,22 +75,27 @@ int main(int argc, char *argv[])
                 printf("\nSearch database selected.\n\n");
 
                 printf("Enter the word you want to search: ");
-                scanf("%s", word);
+                scanf("%49s", word);
 
                 search_database(arr, word);
 
                 break;
 
             case 4:
+
+                 if (!created)
+                 {
+                    printf("Create the database first.\n");
+                    break;
+                }
                 printf("\nUpdate database selected.\n\n");
 
                 printf("Enter a new file name: ");
-                scanf("%s", filename);
+                scanf("%49s", filename);
 
                 if (update_database(arr, filename) == SUCCESS)
                 {
-                    printf("Successfully inserted file %s into file linked list.\n",
-                           filename);
+                    printf("Successfully indexed file %s.\n", filename);
 
                     printf("\nDatabase updated successfully.\n");
                 }
@@ -86,10 +103,15 @@ int main(int argc, char *argv[])
                 break;
 
             case 5:
+
+                if(!created){
+                     printf("Database not created..\n");
+                     break;
+                }
                 printf("\nSave database selected.\n\n");
 
                 printf("Enter the filename to save: ");
-                scanf("%s", filename);
+                scanf("%49s", filename);
 
                 save_database(arr, filename);
 
@@ -97,6 +119,13 @@ int main(int argc, char *argv[])
 
             case 6:
                 printf("\nExit selected.\n");
+                free_database(arr);
+                while (valid_files)
+                {
+                    flist *tmp = valid_files;
+                    valid_files = valid_files->link;
+                    free(tmp);
+                }
                 return SUCCESS;
 
             default:

@@ -17,6 +17,9 @@ int create_database(hash_t arr[], flist *head)
     char word[SIZE], filename[SIZE];
     int i, index;
 
+    /*freeing older database*/
+    free_database(arr);
+
     /* initialize every bucket: set its index, no words yet */
     for (i = 0; i < TOTAL_BUCKETS; i++)
     {
@@ -41,7 +44,7 @@ int create_database(hash_t arr[], flist *head)
         }
 
         /* read each word from file till eof */
-        while (fscanf(fp, "%s", word) != EOF)
+        while (fscanf(fp, "%49s", word) != EOF)
         {
     
             index = tolower(word[0]) % 97;

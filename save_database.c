@@ -21,18 +21,13 @@ int save_database(hash_t arr[], char *filename)
         while (mtemp)
         {
             
-            fprintf(fp, "index[%d] %s %d",
-                    i,
-                    mtemp->word,
-                    mtemp->file_count);
+            fprintf(fp, "index[%d] %s %d", i, mtemp->word, mtemp->file_count);
 
             sub_node *stemp = mtemp->sublink;
 
             while (stemp)
             {
-                fprintf(fp, " %s %d",
-                        stemp->filename,
-                        stemp->word_count);
+                fprintf(fp, " %s %d", stemp->filename, stemp->word_count);
 
                 stemp = stemp->slink;
             }

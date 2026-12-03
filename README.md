@@ -52,14 +52,15 @@ A fourth structure, **`flist`**, is a simple linked list of validated input file
 
 ```
 .
-├── main.c              Menu-driven driver (create/display/search/update/save/exit)
-├── main.h              Struct definitions, constants, function prototypes
-├── validate.c           Validates CLI file arguments (exists, non-empty, no duplicates)
+├── main.c               Menu-driven driver (create/display/search/update/save/exit)
+├── main.h               Struct definitions, constants, function prototypes
+├── validate.c           Validates CLI file arguments (.txt only, exists, non-empty, no duplicates)
 ├── create_database.c    Builds the hash table from all validated files
 ├── display_database.c   Prints the full index, bucket by bucket
 ├── search_database.c    Looks up a single word and prints its file/count breakdown
 ├── update_database.c    Merges one additional file into an existing index
-└── save_database.c      Writes the index out to a flat text file
+├── save_database.c      Writes the index out to a flat text file
+└── free_database.c      Frees every node in the index (before re-create and on exit)
 ```
 
 ## Workflow
@@ -75,7 +76,7 @@ flowchart TD
     D -->|3| G[search_database\nlook up one word]
     D -->|4| H[update_database\nmerge a new file in]
     D -->|5| I[save_database\nwrite index to file]
-    D -->|6| Y[Exit: SUCCESS]
+    D -->|6| Y[Free memory, Exit: SUCCESS]
     E --> C
     F --> C
     G --> C
@@ -83,12 +84,13 @@ flowchart TD
     I --> C
 ```
 
-1. **Validate** (`validate_files`) — checks every filename passed on the command line: does it exist, is it non-empty, is it a duplicate of one already accepted. Only files that pass are linked into `flist`; the rest are skipped with a message.
-2. **Create Database** (`create_database`) — walks `flist`, reads each file word by word (`fscanf("%s")`), hashes each word into a bucket, and either creates a new `main_node`/`sub_node` pair or increments an existing word's per-file count.
+1. **Validate** (`validate_files`) — if no arguments are given, prints a usage message and exits. Otherwise checks every filename passed on the command line: is it a `.txt` file, is it a duplicate of one already accepted, does it exist, is it non-empty. Only files that pass are linked into `flist`; the rest are skipped with a message.
+2. **Create Database** (`create_database`) — walks `flist`, reads each file word by word (`fscanf("%49s")`), hashes each word into a bucket, and either creates a new `main_node`/`sub_node` pair or increments an existing word's per-file count. Create can be run only once per session; a second attempt prints "Database already created."
 3. **Display Database** (`display_database`) — iterates every bucket and prints each word alongside its file/count breakdown in a formatted table.
-4. **Search Database** (`search_database`) — hashes the given word to find its bucket, walks the `mlink` chain for an exact match, then walks that word's `sublink`/`slink` chain to report per-file counts.
-5. **Update Database** (`update_database`) — reads one additional file and folds its words into the existing in-memory index (same insert/increment logic as create, for a single file).
-6. **Save Database** (`save_database`) — serializes the entire index to a text file, one line per word: `index[<bucket>] <word> <file_count> <file1> <count1> <file2> <count2> ...`
+4. **Search Database** (`search_database`) — hashes the given word to find its bucket, walks the `mlink` chain for an exact (case-sensitive) match, then walks that word's `sublink`/`slink` chain to report per-file counts.
+5. **Update Database** (`update_database`) — requires the database to be created first. Reads one additional file and folds its words into the existing in-memory index (same insert/increment logic as create, for a single file). A file that is already in the database is rejected, so counts are never double-counted.
+6. **Save Database** (`save_database`) — requires the database to be created first. Serializes the entire index to a text file, one line per word: `index[<bucket>] <word> <file_count> <file1> <count1> <file2> <count2> ...`
+7. **Exit** — frees every `main_node`, `sub_node` and `flist` node (`free_database`) before the program ends.
 
 ## Build
 
@@ -113,8 +115,29 @@ Then drive it from the menu:
 6. exit
 ```
 
+### Example
+
+With `f1.txt` = `hi hello how are you Hi 123` and `f2.txt` = `hello hi how are you hello`, the saved database looks like:
+
+```
+index[0] are 2 f1.txt 1 f2.txt 1
+index[7] hi 2 f1.txt 1 f2.txt 1
+index[7] hello 2 f1.txt 1 f2.txt 2
+index[7] how 2 f1.txt 1 f2.txt 1
+index[7] Hi 1 f1.txt 1
+index[24] you 2 f1.txt 1 f2.txt 1
+index[26] 123 1 f1.txt 1
+```
+
+Note that `hi` and `Hi` share bucket 7 but are separate entries, because matching is case-sensitive.
+
+## Known Limitations
+
+- Words are split on whitespace only, so `hello,` and `hello` are treated as different words (no punctuation stripping).
+- Matching is exact and case-sensitive (`strcmp`); there is no partial or prefix search.
+- Input is assumed to be plain ASCII text.
+- Words are read up to 49 characters at a time, and filenames longer than 49 characters are not supported.
 
 ## Author
 
 Satheeswaran M — [github.com/sathees-waran](https://github.com/sathees-waran)
-
